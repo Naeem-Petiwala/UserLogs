@@ -1,8 +1,7 @@
 // Logic for the User Logs page. Data comes from config.js; nothing about clients or URLs is hard-coded here.
 (function () {
-  const C = window.LOG_CONFIG, $ = id => document.getElementById(id);
-  const byId = Object.fromEntries(C.logTypes.map(t => [t.id, t]));
-  const SEND = 'M7 17 17 7M8 7h9v9', COPY = 'M9 9h10v10H9zM5 15V5h10';
+  const C = window.LOG_CONFIG, U = window.LogURL, $ = id => document.getElementById(id);
+  const COPY = 'M9 9h10v10H9zM5 15V5h10';
 
   // ---- 1. read the form -> one state object ----
   function readState() {
@@ -10,26 +9,7 @@
     return { live: $('myCheckbox').checked, localEnv: $('localDrop').value, custom,
       client: custom ? $('customClientField').value : $('param1').value, date: $('param2').value, rep: $('param3').value };
   }
-  const dmy = d => { const p = d.split('-'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d; };
-  const ymd = d => { const p = d.split('-'); return p.length === 3 ? p.join('') : d; };
-  function tokens(s) {
-    const client = encodeURIComponent(s.client).toLowerCase();
-    return { client, CLIENT: client.toUpperCase(), date: dmy(s.date), ymd: ymd(s.date), rep: encodeURIComponent(s.rep.toUpperCase()) };
-  }
-  const fill = (tpl, k) => tpl.replace(/\{(\w+)\}/g, (_, n) => k[n]);
-
-  // ---- 2. state -> URL (pure, no page access) ----
-  function urlFor(type, s) {
-    const k = tokens(s), sun = C.sunIntClients.includes(k.client);
-    let store, direct = false;
-    if (s.live) store = type.sunInt && sun ? 'sunInt' : 'live';
-    else {
-      const env = C.localEnvs.find(e => e.value === s.localEnv) || C.localEnvs[0];
-      if (type.localMap) store = type.localMap[env.value] || type.localMap.default;
-      else { store = env.storage; direct = !!env.direct; }
-    }
-    return { url: C.storages[store] + '/' + fill(type.path, k), direct: direct || sun }; // sunInt clients are never checked
-  }
+  const tokens = U.tokens;
   function missingFor(needs, s) {
     const m = [];
     if (needs.includes('client') && !s.client.trim()) m.push('client');
@@ -37,30 +17,23 @@
     if (needs.includes('rep') && !s.rep.trim()) m.push('rep code');
     return m;
   }
-  // an "action" is one button: which links it opens and what it still needs
-  const actions = () => [
-    ...C.logTypes.map(t => ({ id: t.id, group: t.group, label: t.label, needs: t.needs, live: false, copy: true,
-      links: s => [urlFor(t, s)] })),
-    { id: 'all', label: C.all.label, needs: C.all.needs, live: true, head: true, sync: true,
-      links: s => C.all.opens.map(i => urlFor(byId[i], s)) },
-    { id: 'obj', label: C.reportObject.label, needs: C.reportObject.needs, live: true, head: true, direct: true,
-      links: s => { const k = tokens(s); const c = s.custom ? k.client : encodeURIComponent(s.client);
-        return [{ url: C.storages.live + '/' + fill(C.reportObject.path, { client: c, rep: encodeURIComponent(s.rep) }), direct: true }]; } }
-  ];
-  const ACTIONS = actions();
+  // an "action" is one button: which links it opens and what it still needs (the link building is in log-url.js)
+  const ACTIONS = C.buttons.map(b => ({ id: b.id, b, group: (b.group || '').trim(), label: b.label, multi: b.kind === 'multi',
+    needs: () => U.needs(C, b), links: s => U.linksFor(C, b, s) }));
 
   // ---- 3. screen ----
   const svg = d => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   function build() {
     const groups = {};
     ACTIONS.filter(a => a.group).forEach(a => (groups[a.group] = groups[a.group] || []).push(a));
-    $('groups').innerHTML = Object.entries(groups).map(([g, list]) => `<div class="group"><div class="group-head">${g}</div><div class="group-btns">` +
-      list.map(a => `<div class="act"><button type="button" class="downloadBtn" data-a="${a.id}">${a.label}</button>` +
-        `<button type="button" class="copy-btn" data-copy="${a.id}" aria-label="Copy ${a.label} link" title="Copy link">${svg(COPY)}</button></div>`).join('') + '</div></div>').join('');
+    $('groups').innerHTML = Object.entries(groups).map(([g, list]) => `<div class="group" data-g="${esc(g)}"><div class="group-head">${esc(g)}</div><div class="group-btns">` +
+      list.map(a => `<div class="act" data-w="${esc(a.id)}"><button type="button" class="downloadBtn" data-a="${esc(a.id)}">${esc(a.label)}</button>` +
+        (a.multi ? '' : `<button type="button" class="copy-btn" data-copy="${esc(a.id)}" aria-label="Copy ${esc(a.label)} link" title="Copy link">${svg(COPY)}</button>`) + '</div>').join('') + '</div></div>').join('');
     const pill = $('modePill');
-    ACTIONS.filter(a => a.head).forEach(a => {
+    ACTIONS.filter(a => !a.group).forEach(a => {
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'downloadBtn' + (a.id === 'all' ? ' primary' : ''); b.dataset.a = a.id; b.textContent = a.label;
+      b.type = 'button'; b.className = 'downloadBtn' + (a.multi ? ' primary' : ''); b.dataset.a = a.id; b.textContent = a.label;
       pill.before(b);
     });
   }
@@ -68,12 +41,13 @@
   function render() {
     const s = readState(), live = s.live; let need = new Set(), ready = [];
     document.querySelectorAll('[data-a]').forEach(b => {
-      const a = ACTIONS.find(x => x.id === b.dataset.a), m = missingFor(a.needs, s);
-      b.hidden = a.live && !live; b.setAttribute('aria-disabled', m.length ? 'true' : 'false'); b.dataset.missing = m.join(' and ');
-      if (!b.hidden) { m.forEach(x => need.add(x)); if (!m.length) ready.push(a.label); }
+      const a = ACTIONS.find(x => x.id === b.dataset.a), m = missingFor(a.needs(), s), vis = U.visible(a.b, live);
+      b.hidden = !vis; b.setAttribute('aria-disabled', m.length ? 'true' : 'false'); b.dataset.missing = m.join(' and ');
+      if (vis) { m.forEach(x => need.add(x)); if (!m.length) ready.push(a.label); }
       const c = document.querySelector(`[data-copy="${a.id}"]`);
-      if (c) c.setAttribute('aria-disabled', m.length ? 'true' : 'false');
+      if (c) { c.hidden = !vis; c.setAttribute('aria-disabled', m.length ? 'true' : 'false'); }
     });
+    document.querySelectorAll('.group').forEach(g => { g.hidden = ![...g.querySelectorAll('[data-a]')].some(b => !b.hidden); });
     hintDefault = need.size ? `Still needed: ${[...need].join(', ')}.${ready.length ? ' Ready now: ' + ready.join(', ') + '.' : ''}` : 'Hover or focus a button to see its link.';
     if (!$('previewUrl').dataset.pinned) $('previewUrl').textContent = hintDefault;
   }
@@ -85,19 +59,23 @@
     clearTimeout(toast.t); toast.t = setTimeout(() => (t.style.display = 'none'), 3000);
   }
   function resolve(id) {
-    const a = ACTIONS.find(x => x.id === id), s = readState(), m = missingFor(a.needs, s);
+    const a = ACTIONS.find(x => x.id === id), s = readState(), m = missingFor(a.needs(), s);
     return { a, s, m, links: m.length ? [] : a.links(s) };
   }
   function run(id) {
     const { a, s, m, links } = resolve(id);
     if (m.length) return toast(`Add the ${m.join(' and ')} first.`);
     const openAll = () => links.forEach(l => window.open(l.url, '_blank'));
-    if (a.sync || a.direct || links[0].direct) return openAll();
-    const k = tokens(s);
+    if (!links.length) return toast('Nothing to open for this button here.');
+    if (a.multi || links[0].direct) return openAll();
+    // Open the tab now (inside the click) so popup blockers allow it, then point it at the log or close it.
+    const k = tokens(s), w = window.open('', '_blank');
+    if (!w) return openAll();
+    const go = () => { w.location.href = links[0].url; };
     fetch(links[0].url).then(r => {
       if (r.body && r.body.cancel) r.body.cancel();
-      r.ok ? openAll() : toast(`Logs for ${k.rep}_${k.client}_${k.date} not found`);
-    }).catch(openAll); // if the browser blocks the check, just open the link
+      if (r.ok) go(); else { w.close(); toast(`Logs for ${k.rep}_${k.client}_${k.date} not found`); }
+    }, go); // if the browser blocks the check, just open the link
   }
   function copy(id) {
     const { m, links } = resolve(id);
@@ -107,7 +85,7 @@
   function preview(id) {
     const { m, links } = resolve(id), p = $('previewUrl');
     p.dataset.pinned = '1';
-    p.textContent = m.length ? `Needs the ${m.join(' and ')}` : links[0].url + (links.length > 1 ? `  (+${links.length - 1} more)` : '');
+    p.textContent = m.length ? `Needs the ${m.join(' and ')}` : !links.length ? 'Nothing to open here' : links[0].url + (links.length > 1 ? `  (+${links.length - 1} more)` : '');
   }
   function unpreview() { const p = $('previewUrl'); delete p.dataset.pinned; p.textContent = hintDefault; }
 

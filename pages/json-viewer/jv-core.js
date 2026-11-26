@@ -52,12 +52,14 @@
       i++; const e = []; ws(); if (src[i] === '}') { i++; return new O(e); }
       for (;;) {
         ws(); let k;
+        if (i >= n && lenient) { bump('closedBrackets'); return new O(e); }   // text ended: close the object
         if (src[i] === '}' && lenient && e.length) { i++; bump('trailingCommas'); return new O(e); }
         if (src[i] === '"' || (lenient && src[i] === "'")) k = str();
         else if (lenient && (ID.lastIndex = i, ID.test(src) && (ID.lastIndex = i, true))) { ID.lastIndex = i; k = ID.exec(src)[0]; i += k.length; bump('unquotedKeys'); }
         else fail(src[i] === '}' ? 'There is a comma before the closing }. Remove it' : src[i] === "'" ? "Property names need double quotes \" not single quotes '" : `Expected a property name in double quotes, found ${show(src[i])}`);
         ws(); if (src[i] !== ':') fail(`Expected ":" after the property name, found ${show(src[i])}`); i++;
         e.push([k, val()]); ws();
+        if (i >= n && lenient) { bump('closedBrackets'); return new O(e); }
         if (src[i] === ',') { i++; continue; } if (src[i] === '}') { i++; return new O(e); }
         fail(`Expected "," or "}" after the value, found ${show(src[i])}. A comma may be missing`);
       }
@@ -65,8 +67,10 @@
     function arr() {
       i++; const a = []; ws(); if (src[i] === ']') { i++; return a; }
       for (;;) {
-        ws(); if (src[i] === ']') { if (lenient && a.length) { i++; bump('trailingCommas'); return a; } fail('There is a comma before the closing ]. Remove it'); }
+        ws(); if (i >= n && lenient) { bump('closedBrackets'); return a; }   // text ended: close the array
+        if (src[i] === ']') { if (lenient && a.length) { i++; bump('trailingCommas'); return a; } fail('There is a comma before the closing ]. Remove it'); }
         a.push(val()); ws();
+        if (i >= n && lenient) { bump('closedBrackets'); return a; }
         if (src[i] === ',') { i++; continue; } if (src[i] === ']') { i++; return a; }
         fail(`Expected "," or "]" after the value, found ${show(src[i])}. A comma may be missing`);
       }

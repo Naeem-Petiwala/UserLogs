@@ -65,7 +65,7 @@
     const raw = $('jvIn').value.replace(/^\uFEFF/, '');
     try { J.parse(raw); toast('Nothing to fix. The JSON is valid.'); return; } catch (e) {}
     const fx = {};
-    try { const v = J.parse(raw, { lenient: true, fixes: fx }), names = { comments: 'comments removed', trailingCommas: 'trailing commas removed', singleQuotes: 'single-quoted texts converted', unquotedKeys: 'keys given quotes', pythonWords: 'True/False/None converted' };
+    try { const v = J.parse(raw, { lenient: true, fixes: fx }), names = { comments: 'comments removed', trailingCommas: 'trailing commas removed', singleQuotes: 'single-quoted texts converted', unquotedKeys: 'keys given quotes', closedBrackets: 'missing closing brackets added', pythonWords: 'True/False/None converted' };
       S.note = 'Repaired: ' + Object.entries(fx).map(([k, n]) => `${n} ${names[k]}`).join(', '); commit(J.write(v, unit())); }
     catch (e) { const { line, col } = J.lineCol(raw, e.pos || 0); toast(`Could not repair it automatically. Line ${line}, column ${col}: ${e.message}.`); }
   }
@@ -215,7 +215,7 @@
     const bt = el('span'); bt.style.display = 'flex'; bt.style.gap = '6px';
     const mkb = (t, f) => { const b = el('button', 'btn sm', t); b.type = 'button'; b.onclick = f; bt.append(b); };
     mkb('Load file', () => { const i = document.createElement('input'); i.type = 'file'; i.onchange = async () => { if (i.files[0]) { ta.value = await i.files[0].text(); run(); } }; i.click(); });
-    mkb('Swap A and B', () => { const a = $('jvIn').value; S.b = ta.value; ta.value = a; commit(S.b); S.b = ta.value; run(); }); mkb('Clear B', () => { ta.value = ''; run(); });
+    mkb('Swap A and B', () => { const a = $('jvIn').value, b = ta.value; S.b = a; commit(b); });   // commit redraws this tab, which shows A in the B box and compares mkb('Clear B', () => { ta.value = ''; run(); });
     h.append(el('span', '', 'Compare with (JSON B)'), bt); top.append(h, ta); w.append(top, res); body.append(w);
     const run = () => { S.b = ta.value; res.innerHTML = ''; if (!S.valid) { res.append(el('div', 'jv-empty', 'Fix the JSON on the left (A) first.')); return; } if (!ta.value.trim()) { res.append(el('div', 'jv-empty', 'Paste JSON B above to see the differences.')); return; }
       let b; try { b = J.parse(ta.value.replace(/^\uFEFF/, '')); } catch (e) { const { line, col } = J.lineCol(ta.value, e.pos || 0); res.append(el('div', 'jv-err', `JSON B, line ${line}, column ${col}: ${e.message}.`)); return; }

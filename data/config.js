@@ -1,7 +1,6 @@
-// All data lives here. To add a client, add one line to a list below.
-// To add a new URL format, add one entry to logTypes (no other code changes).
-// Path tokens: {client} lowercase id, {CLIENT} uppercase id, {date} dd-mm-yyyy,
-// {ymd} yyyymmdd, {rep} rep code (uppercased).
+// All data lives here (and is editable from the Admin page).
+// A button's file path can use these tokens: {client} lowercase id, {CLIENT} uppercase id,
+// {date} dd-mm-yyyy, {ymd} yyyymmdd, {rep} rep code (uppercased).
 window.LOG_CONFIG = {
   storages: {
     live: 'https://cirriusindiacentralstor.blob.core.windows.net',
@@ -10,26 +9,31 @@ window.LOG_CONFIG = {
     local: 'https://cirrdevstore.blob.core.windows.net',
     sunInt: 'https://blobstoragegm.blob.core.windows.net'
   },
-  // Live clients whose iOS/Android logs sit in the sunInt storage. Links open without a "found?" check.
-  sunIntClients: ['sunem1', 'sunem3'],
-  // direct: open without checking the file exists first
+  // The environments in the Local drop-down. direct: open links without checking the file exists first.
   localEnvs: [
-    { value: 'preENV', text: 'PRE ENV', storage: 'pre' },
-    { value: 'local5.0', text: 'LOCAL 5.0', storage: 'local', direct: true },
-    { value: 'storageGP', text: 'STORAGE GP / QC ENV', storage: 'uat' }
+    { value: 'preENV', text: 'PRE ENV' },
+    { value: 'local5.0', text: 'LOCAL 5.0', direct: true },
+    { value: 'storageGP', text: 'STORAGE GP / QC ENV' }
   ],
-  // needs: fields that must be filled. sunInt: use sunInt storage for sunIntClients on Live.
-  // localMap: fixed storage per local environment (default = the environment's own storage).
-  logTypes: [
-    { id: 'iosCp3', group: 'iOS', label: 'CP3 logs', needs: ['client', 'date', 'rep'], path: '{client}/cp3/images/txnsgp/devicelog/{date}/{rep}.txt' },
-    { id: 'ios', group: 'iOS', label: 'CP2 logs', needs: ['client', 'date', 'rep'], sunInt: true, path: '{client}/images/txnsgp/devicelog/{date}/{rep}.txt' },
-    { id: 'android', group: 'Android', label: 'Android logs', needs: ['client', 'date', 'rep'], sunInt: true, path: '{client}/images/txnsgp/devicelog/android/{date}/{rep}.txt' },
-    { id: 'api', group: 'Server', label: 'API logs', needs: ['client', 'date', 'rep'], localMap: { preENV: 'pre', default: 'uat' }, path: 'apilogs/{CLIENT}/{rep}_{ymd}.txt' },
-    { id: 'upw', group: 'Server', label: 'UPW logs', needs: ['client', 'date'], localMap: { preENV: 'pre', default: 'uat' }, path: 'apilogs/UPW/{CLIENT}_{ymd}_CommonLogs.txt' }
+  // The buttons on the Logs page.
+  //  group: the box it sits in (empty = the top row).   show: 'live', 'local' or 'both'.
+  //  storage: which storage each environment uses ('live' is the Live switch, the rest are the environment values above).
+  //  kind 'multi' opens the buttons listed in opens, all at once.   direct: open without checking the file exists.
+  buttons: [
+    { id: 'all', kind: 'multi', label: 'All live logs', group: '', show: 'live', opens: ['ios', 'android', 'api'] },
+    { id: 'obj', kind: 'file', label: 'Data object', group: '', show: 'live', path: '{client}/ReportObj/Success/{rep}', direct: true, storage: { live: 'live' } },
+    { id: 'iosCp3', kind: 'file', label: 'CP3 logs', group: 'iOS', show: 'both', path: '{client}/cp3/images/txnsgp/devicelog/{date}/{rep}.txt', storage: { live: 'live', preENV: 'pre', 'local5.0': 'local', storageGP: 'uat' } },
+    { id: 'ios', kind: 'file', label: 'CP2 logs', group: 'iOS', show: 'both', path: '{client}/images/txnsgp/devicelog/{date}/{rep}.txt', storage: { live: 'live', preENV: 'pre', 'local5.0': 'local', storageGP: 'uat' } },
+    { id: 'android', kind: 'file', label: 'Android logs', group: 'Android', show: 'both', path: '{client}/images/txnsgp/devicelog/android/{date}/{rep}.txt', storage: { live: 'live', preENV: 'pre', 'local5.0': 'local', storageGP: 'uat' } },
+    { id: 'api', kind: 'file', label: 'API logs', group: 'Server', show: 'both', path: 'apilogs/{CLIENT}/{rep}_{ymd}.txt', storage: { live: 'live', preENV: 'pre', 'local5.0': 'uat', storageGP: 'uat' } },
+    { id: 'upw', kind: 'file', label: 'UPW logs', group: 'Server', show: 'both', path: 'apilogs/UPW/{CLIENT}_{ymd}_CommonLogs.txt', storage: { live: 'live', preENV: 'pre', 'local5.0': 'uat', storageGP: 'uat' } }
   ],
-  // Live-only extras shown at the top of the Open logs card.
-  all: { label: 'All live logs', needs: ['client', 'date', 'rep'], opens: ['ios', 'android', 'api'] },
-  reportObject: { label: 'Data object', needs: ['client', 'date', 'rep'], path: '{client}/ReportObj/Success/{rep}' },
+  // Exceptions: for these clients, use another storage and/or skip the "file found?" check.
+  //  on: 'live', 'local' or 'both'.   buttons: which buttons (empty = all).   storage: empty = keep the button's own.
+  rules: [
+    { name: 'Sun clients: iOS and Android logs on Live use the Sun storage', clients: ['sunem1', 'sunem3'], on: 'live', buttons: ['ios', 'android'], storage: 'sunInt', skipCheck: true },
+    { name: 'Sun clients: open links without a file check', clients: ['sunem1', 'sunem3'], on: 'both', buttons: [], storage: '', skipCheck: true }
+  ],
   clients: {
     live: [
       ["danone", "DANONE (danone)"],

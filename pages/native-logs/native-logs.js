@@ -121,7 +121,7 @@
       bn.append(el('span', '', `${why} ${S.logs.length} logs loaded, the server has more.`), b); r.append(bn);
     }
     const tb = el('div', 'tb'), q = el('input'); q.type = 'search'; q.placeholder = 'Search in these logs…'; q.setAttribute('aria-label', 'Search logs'); q.autocomplete = 'off'; q.value = S.q;
-    const lv = el('select'); lv.setAttribute('aria-label', 'Level'); lv.innerHTML = '<option value="">All levels</option>' + [...new Set(S.logs.map(l => l.message_type).filter(Boolean))].map(x => `<option>${x}</option>`).join(''); lv.value = S.lvl;
+    const lv = el('select'); lv.setAttribute('aria-label', 'Level'); lv.innerHTML = '<option value="">All levels</option>' + [...new Set(S.logs.map(l => l.message_type).filter(Boolean))].map(x => `<option>${String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))}</option>`).join(''); lv.value = S.lvl;
     const so = el('button', 'btn sm', S.order === 'desc' ? 'Newest first' : 'Oldest first'); so.type = 'button';
     const cnt = el('span', 'nl-hint'); tb.append(q, lv, so, cnt); r.append(tb);
     const list = el('div', 'nl-list'); r.append(list);

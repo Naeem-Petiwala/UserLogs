@@ -13,25 +13,40 @@
 </head>
 <body data-page="admin">
 <script src="../../assets/js/site.js"></script>
-<main class="page">
-  <div class="page-head head-row"><div><h1>Admin</h1><p>Edit the clients, environments, log types and links that the other pages use.</p></div><div class="user" id="user" hidden><span class="avatar">N</span><span class="hide-sm">naeem@example.com</span><button type="button" class="btn sm" id="signOut">Sign out</button></div></div>
-  <div class="demo">Demo mode: this page shows how the admin will look and work. Changes stay in this browser tab and are not saved anywhere yet.</div>
-  <section class="card gate" id="gate"><div class="card-title" style="justify-content:center">Admin sign in</div><p>Only approved Google accounts can edit. Everyone else sees the pages as normal.</p><button type="button" class="btn primary" id="signIn">Continue with Google (demo)</button></section>
-  <div class="shell" id="app" hidden>
-    <nav class="side" role="tablist" aria-label="Admin sections">
-      <button class="tab" role="tab" data-tab="clients">Clients <span></span></button>
-      <button class="tab" role="tab" data-tab="env">Environments <span></span></button>
-      <button class="tab" role="tab" data-tab="types">Log types <span></span></button>
-      <button class="tab" role="tab" data-tab="links">Links <span></span></button>
-    </nav>
-    <div id="panel" role="tabpanel"></div>
+<main class="page wide">
+  <div class="page-head">
+    <h1>Admin</h1>
+    <p>Edit the data behind every page. Changes are saved in this browser only for now (no database yet).</p>
+  </div>
+
+  <div class="savebar" id="savebar">
+    <span class="state" id="state">No changes</span>
+    <button type="button" class="btn sm" id="gotoBtn" hidden>Show problem</button>
+    <span class="grow"></span>
+    <a class="btn sm" id="openPage" target="_blank" rel="noopener">View page ↗</a>
+    <button type="button" class="btn sm" id="discardBtn">Discard</button>
+    <button type="button" class="btn sm primary" id="saveBtn">Save changes</button>
+  </div>
+
+  <div class="shell">
+    <nav class="side" id="side" aria-label="Admin sections"></nav>
+    <section id="panel" class="panel" aria-live="polite"></section>
+  </div>
+
+  <div class="tools card">
+    <div class="tools-txt"><b>Backup</b><span>Export everything to a file, or load a file into the editor. Nothing is applied until you press Save.</span></div>
+    <button type="button" class="btn sm" id="exportBtn">Export JSON</button>
+    <button type="button" class="btn sm" id="importBtn">Import JSON</button>
+    <button type="button" class="btn sm danger" id="resetBtn">Reset section to defaults</button>
+    <input type="file" id="importFile" accept="application/json,.json" hidden>
   </div>
 </main>
-<div class="bar" id="bar" hidden><div class="bar-in"><span><b id="opCount"></b> · not live yet</span><span class="bar-btns"><button type="button" class="btn" id="discard">Discard</button><button type="button" class="btn primary" id="publish">Publish changes</button></span></div></div>
-<dialog id="dlg"><form id="dlgForm" novalidate><h2 id="dlgTitle"></h2><div id="dlgBody"></div><div id="dlgExtra"></div><div class="dlg-actions"><button type="button" class="btn" id="dlgCancel">Cancel</button><button type="submit" class="btn primary" id="dlgSave">Save</button></div></form></dialog>
 <div id="alert" class="alert" role="status" aria-live="polite"></div>
 <script src="../../data/config.js"></script>
 <script src="../../data/links-data.js"></script>
-<script src="../../pages/admin/admin.js"></script>
+<script src="../../data/builds-data.js"></script>
+<script src="../../data/store.js"></script>
+<script src="../logs/log-url.js"></script>
+<script src="admin.js"></script>
 </body>
 </html>
